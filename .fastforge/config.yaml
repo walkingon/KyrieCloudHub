@@ -1,0 +1,14 @@
+version: 1
+
+project:
+  name: kyrie_cloud_hub
+  display_name: Kyrie Cloud Hub
+  description: A cross-platform cloud storage management client supporting Tencent Cloud COS and Alibaba Cloud OSS.
+  homepage: https://github.com/walkingon/KyrieCloudHub
+  app_id: com.walkingon.kyriecloudhub
+  package_name: kyrie-cloud-hub
+  icon: linux/runner/data/icon.png
+  license: Apache-2.0
+  maintainer: walkingon <yaqi616@outlook.com>
+
+output: dist/

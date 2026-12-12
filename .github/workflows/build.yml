@@ -130,38 +130,54 @@ jobs:
           flutter-version: '3.38.5'
           channel: 'stable'
 
-      - name: Get Version Info
-        id: version
-        run: |
-          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: *//' | sed 's/+.*//' | xargs)
-          BUILD_NUMBER=$(grep '^version:' pubspec.yaml | sed 's/.*+//' | xargs)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "build-number=$BUILD_NUMBER" >> $GITHUB_OUTPUT
-
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Install Linux dependencies
+      - name: Install Linux build and packaging dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev dpkg-dev desktop-file-utils
 
-      - name: Build Linux Release
-        run: flutter build linux --release --build-number=${{ needs.get-version.outputs.build-number }}
-
-      - name: Rename output
-        id: rename
+      - name: Install appimagetool
         run: |
-          VERSION="${{ needs.get-version.outputs.version }}"
-          ARCHIVE_NAME="kyrie_cloud_hub_linux_${VERSION}.tar.gz"
-          tar -czf "$ARCHIVE_NAME" -C build/linux/x64/release/bundle .
-          echo "artifact_name=$ARCHIVE_NAME" >> $GITHUB_OUTPUT
+          mkdir -p "$RUNNER_TEMP/appimage-tools"
+          curl -fL --retry 3 --max-time 120 https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -o "$RUNNER_TEMP/appimage-tools/appimagetool.AppImage"
+          curl -fL --retry 3 --max-time 120 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -o "$RUNNER_TEMP/appimage-tools/runtime-x86_64"
+          chmod +x "$RUNNER_TEMP/appimage-tools/appimagetool.AppImage"
+          printf '#!/bin/sh\nexec "%s/appimagetool.AppImage" --appimage-extract-and-run --runtime-file "%s/runtime-x86_64" "$@"\n' "$RUNNER_TEMP/appimage-tools" "$RUNNER_TEMP/appimage-tools" > "$RUNNER_TEMP/appimage-tools/appimagetool"
+          chmod +x "$RUNNER_TEMP/appimage-tools/appimagetool"
+          echo "$RUNNER_TEMP/appimage-tools" >> "$GITHUB_PATH"
+
+      - name: Install Fastforge
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fsSL https://fastforge.dev/install.sh | FASTFORGE_INSTALL_DIR="$HOME/.local/bin" sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build and package Linux (.deb and AppImage)
+        run: |
+          fastforge --no-version-check package \
+            --platform linux \
+            --targets deb,appimage \
+            --skip-clean \
+            --build-number "${{ needs.get-version.outputs.build-number }}" \
+            --artifact-name '{{name}}_{{platform}}_{{build_name}}.{{ext}}'
+
+      - name: Verify Linux packages
+        run: |
+          ls -la dist/*/
+          test -n "$(find dist -name '*.deb' -print -quit)"
+          test -n "$(find dist -name '*.AppImage' -print -quit)"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: linux-release
-          path: ${{ steps.rename.outputs.artifact_name }}
+          if-no-files-found: error
+          path: |
+            dist/**/*.deb
+            dist/**/*.AppImage
 
   build-android:
     name: Build Android
@@ -234,7 +250,8 @@ jobs:
           files: |
             artifacts/**/*.zip
             artifacts/**/*.apk
-            artifacts/**/*.tar.gz
+            artifacts/**/*.deb
+            artifacts/**/*.AppImage
           draft: false
           prerelease: false
           tag_name: ${{ github.ref_name }}
@@ -245,7 +262,7 @@ jobs:
             ## Built Packages:
             - Windows (zip)
             - macOS (zip)
-            - Linux (tar.gz)
+            - Linux (deb, AppImage)
             - Android (apk)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
