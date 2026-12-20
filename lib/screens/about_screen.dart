@@ -218,7 +218,7 @@ class _AboutScreenState extends State<AboutScreen> {
           ),
           borderRadius: BorderRadius.circular(4),
           child: Text(
-            'Apache License 2.0',
+            'Apache 2.0-NC License',
             style: TextStyle(
               fontSize: 12,
               color: Theme.of(

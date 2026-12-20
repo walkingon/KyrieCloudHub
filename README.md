@@ -5,7 +5,7 @@
 <img src="assets/images/ic_launcher.png" alt="KyrieCloudHub Icon" width="128" />
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.10+-02569B?style=flat-square&logo=flutter)](https://flutter.dev)
-[![License](https://img.shields.io/badge/License-Apache%202.0-green?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/License-Apache%202.0--NC-green?style=flat-square)](LICENSE)
 
 一款使用 Flutter 开发的跨平台云盘管理客户端，支持腾讯云 COS 和阿里云 OSS 对象存储服务。
 
@@ -192,7 +192,7 @@ kyrie_cloud_hub/
 
 ## 开源协议
 
-本项目基于 Apache License 2.0 开源协议，详见 [LICENSE](LICENSE) 文件。
+本项目基于 Apache 2.0-NC 协议（基于 Apache License 2.0 修改的源码可用协议，非 OSI 认证开源协议），详见 [LICENSE](LICENSE) 文件。
 
 ## 致谢
 
